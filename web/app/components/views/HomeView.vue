@@ -23,6 +23,7 @@ useJsonLd(() => [
     description: c.value.seo.description,
     solutions: c.value.solutions,
     links: c.value.links,
+    poles: c.value.poles,
   }),
   websiteJsonLd(siteUrl, c.value.locale),
 ])

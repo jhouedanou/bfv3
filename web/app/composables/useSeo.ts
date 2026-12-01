@@ -1,4 +1,4 @@
-import type { Img, Locale, SolutionDTO, Links } from '~/types'
+import type { Img, Locale, SolutionDTO, Links, PoleDTO } from '~/types'
 
 export const useSiteUrl = () => useRuntimeConfig().public.siteUrl as string
 
@@ -108,38 +108,77 @@ export const organizationJsonLd = (o: {
   description: string
   solutions: SolutionDTO[]
   links: Links
-}) => ({
-  '@context': 'https://schema.org',
-  ...providerOf(o.siteUrl),
-  description: o.description,
-  logo: `${o.siteUrl}/images/logo-bigfive.png`,
-  image: `${o.siteUrl}/images/logo-bigfive.png`,
-  email: o.email,
-  ...(o.telephone ? { telephone: o.telephone } : {}),
-  address: {
-    '@type': 'PostalAddress',
-    ...(o.adresse ? { streetAddress: o.adresse.replace(/\s*\n\s*/g, ', ') } : {}),
-    addressLocality: 'Abidjan',
-    addressCountry: 'CI',
-  },
-  ...(o.carte ? { hasMap: o.carte } : {}),
-  ...(o.horaires ? { openingHours: o.horaires } : {}),
-  areaServed: AREA,
-  knowsLanguage: ['fr', 'en'],
-  sameAs: o.links.socials.map((s) => s.url),
-  hasOfferCatalog: {
-    '@type': 'OfferCatalog',
-    name: o.locale === 'fr' ? 'Solutions BIG FIVE' : 'BIG FIVE solutions',
-    itemListElement: o.solutions.map((s) => ({
+  poles: PoleDTO[]
+}) => {
+  // Adresse saisie sur plusieurs lignes (Studio) : la ligne « BP » est la boîte postale, le reste la rue.
+  const lines = (o.adresse ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+  const bp = lines.find((l) => /\bBP\b/i.test(l))
+  const street = lines.filter((l) => l !== bp).join(', ')
+  const contactPoint = {
+    '@type': 'ContactPoint',
+    contactType: o.locale === 'fr' ? 'service commercial' : 'sales',
+    email: o.email,
+    ...(o.telephone ? { telephone: o.telephone } : {}),
+    areaServed: ['CI', 'Afrique francophone'],
+    availableLanguage: ['French', 'English'],
+  }
+  return {
+    '@context': 'https://schema.org',
+    ...providerOf(o.siteUrl),
+    description: o.description,
+    logo: `${o.siteUrl}/images/logo-bigfive.png`,
+    image: `${o.siteUrl}/images/logo-bigfive.png`,
+    email: o.email,
+    ...(o.telephone ? { telephone: o.telephone } : {}),
+    contactPoint,
+    address: {
+      '@type': 'PostalAddress',
+      ...(street ? { streetAddress: street.replace(/,?\s*Abidjan$/i, '') } : {}),
+      ...(bp ? { postOfficeBoxNumber: bp.replace(/,?\s*Abidjan$/i, '') } : {}),
+      addressLocality: 'Abidjan',
+      addressCountry: 'CI',
+    },
+    ...(o.carte ? { hasMap: o.carte } : {}),
+    ...(o.horaires ? { openingHours: o.horaires } : {}),
+    areaServed: AREA,
+    knowsLanguage: ['fr', 'en'],
+    sameAs: o.links.socials.map((s) => s.url),
+    // Les dirigeants des deux pôles (section « Le cabinet »).
+    employee: o.poles.map((p) => personJsonLd(o.siteUrl, p)),
+    // Domaines d'expertise : les prestations listées dans chaque pôle.
+    knowsAbout: o.poles.flatMap((p) => p.items),
+    hasOfferCatalog: {
       '@type': 'OfferCatalog',
-      name: s.name,
-      url: `${o.siteUrl}${solutionPath(o.locale, s.slug)}`,
-      itemListElement: s.offres.map((x) => ({
-        '@type': 'Offer',
-        itemOffered: { '@type': 'Service', name: x.title, url: `${o.siteUrl}${offrePath(o.locale, s.slug, x.slug)}` },
+      name: o.locale === 'fr' ? 'Solutions BIG FIVE' : 'BIG FIVE solutions',
+      itemListElement: o.solutions.map((s) => ({
+        '@type': 'OfferCatalog',
+        name: s.name,
+        url: `${o.siteUrl}${solutionPath(o.locale, s.slug)}`,
+        itemListElement: s.offres.map((x) => ({
+          '@type': 'Offer',
+          itemOffered: { '@type': 'Service', name: x.title, url: `${o.siteUrl}${offrePath(o.locale, s.slug, x.slug)}` },
+        })),
       })),
-    })),
-  },
+    },
+  }
+}
+
+// Dirigeant d'un pôle, rattaché au cabinet. @id stable : d'autres pages peuvent y renvoyer.
+const slugify = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
+export const personJsonLd = (siteUrl: string, p: PoleDTO) => ({
+  '@type': 'Person',
+  '@id': `${siteUrl}/#${slugify(p.lead)}`,
+  name: p.lead,
+  jobTitle: p.role,
+  worksFor: { '@id': `${siteUrl}/#organisation` },
+  knowsAbout: p.items,
 })
 
 export const websiteJsonLd = (siteUrl: string, locale: Locale) => ({
