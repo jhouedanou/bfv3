@@ -419,7 +419,7 @@ export default defineContentConfig({
           .array(
             z.object({
               label: z.string().editor({ label: 'Nom du réseau', description: 'Exemple : LinkedIn' }),
-              short: z.string().editor({ label: 'Abréviation', description: 'Affichée dans le pied de page. Exemple : in' }),
+              short: z.string().editor({ label: 'Abréviation', description: "Affichée seulement si le réseau n'a pas d'icône (LinkedIn, Facebook, YouTube, Instagram, X et TikTok en ont une). Exemple : in" }),
               url: z.string().editor({ label: 'Adresse de la page' }),
             }),
           )

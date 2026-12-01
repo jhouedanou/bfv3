@@ -885,14 +885,46 @@ p {
 
 .frise__item {
   display: flex;
+  justify-content: center;
+}
+
+/* Lien qui couvre toute la colonne (étape, point, cercle, accroche). */
+.frise__link {
+  display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
   text-align: center;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.frise__link:hover,
+.frise__link:focus-visible {
+  color: inherit;
+  text-decoration: none;
+}
+
+.frise__link:focus-visible {
+  outline: none;
+}
+
+.frise__link:focus-visible .circle {
+  outline: 3px solid var(--accent-300);
+  outline-offset: 10px;
 }
 
 .frise__step {
   min-height: 1.4em;
   white-space: nowrap;
+  transition: color 0.16s;
+}
+
+.frise__link:hover .frise__step,
+.frise__link:focus-visible .frise__step {
+  color: var(--accent-300);
 }
 
 .frise__dot {
@@ -903,6 +935,13 @@ p {
   border-radius: 999px;
   background: var(--cta);
   box-shadow: 0 0 0 4px rgba(224, 90, 168, 0.2);
+  transition: transform 0.16s, box-shadow 0.16s;
+}
+
+.frise__link:hover .frise__dot,
+.frise__link:focus-visible .frise__dot {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 6px rgba(224, 90, 168, 0.3);
 }
 
 .circle {
@@ -922,8 +961,8 @@ p {
   transition: transform 0.16s, box-shadow 0.16s, background 0.16s;
 }
 
-.circle:hover,
-.circle:focus-visible {
+.frise__link:hover .circle,
+.frise__link:focus-visible .circle {
   transform: translateY(-6px) scale(1.03);
   background: #3a1a78;
   box-shadow: 0 0 0 6px rgba(224, 90, 168, 0.4), 0 0 0 7.5px #e05aa8, 0 0 36px rgba(224, 90, 168, 0.55), 0 24px 48px rgba(8, 6, 40, 0.5);
@@ -956,6 +995,7 @@ p {
 }
 
 .frise__tag {
+  display: block;
   margin-top: clamp(18px, 2.4vh, 30px);
   max-width: 26ch;
   font-size: var(--fs-body);
@@ -1396,6 +1436,12 @@ h1.baro__title {
   font-size: var(--fs-small);
   letter-spacing: 0.04em;
   color: var(--text);
+}
+
+.social-icon {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 .socials a:hover {
@@ -1887,8 +1933,7 @@ textarea.field__input {
 /* ── Tablette et mobile ──────────────────────────────────── */
 
 /* Pavés et cercles : des liens vers la page de la solution (même rendu que les boutons d'origine). */
-a.pave:hover,
-a.circle:hover {
+a.pave:hover {
   color: #fff;
   text-decoration: none;
 }
@@ -2246,6 +2291,18 @@ a.circle:hover {
     width: min(100%, 240px);
   }
 
+  /* Sans le point de la frise, l'anneau du cercle (ombre de 7 px) recouvrait le bas de l'étape. */
+  .frise__step {
+    margin-bottom: 20px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(20, 15, 69, 0.55);
+    border: 1px solid rgba(201, 188, 255, 0.28);
+    white-space: normal;
+    max-width: 100%;
+    line-height: 1.3;
+  }
+
   .baro {
     grid-template-columns: 1fr;
   }
@@ -2289,6 +2346,35 @@ a.circle:hover {
 
   .poles {
     grid-template-columns: 1fr;
+  }
+
+  /* « Collecter · Décrypter · Analyser · Activer » : en ligne, le point du 4e mot tombait seul en début
+     de ligne. Sur mobile, 2 × 2 avec un point devant chaque mot. */
+  .hero__method {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 8px 28px;
+  }
+
+  .hero__method .sep {
+    display: none;
+  }
+
+  .hero__method > span::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 10px 0.2em 0;
+    border-radius: 999px;
+    background: var(--magenta);
+    vertical-align: middle;
+  }
+
+  /* Le texte prend toute la largeur : le voile doit la couvrir, sinon le ciel clair de la photo
+     passe sous la fin des lignes. */
+  .obs__banner::before {
+    background: linear-gradient(180deg, rgba(30, 28, 110, 0.78) 0%, rgba(30, 28, 110, 0.9) 100%);
   }
 
   .frise__grid {

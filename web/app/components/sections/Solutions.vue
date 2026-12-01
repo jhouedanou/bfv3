@@ -17,20 +17,23 @@ const { solutionHref, openSolution, openContact } = useModal()
     </div>
     <div class="frise">
       <ol class="frise__grid">
+        <!-- Toute la colonne est un seul lien : étape, point, cercle, « + » et accroche ouvrent la solution. -->
         <li v-for="s in c.solutions" :key="s.key" class="frise__item">
-          <span class="label frise__step">{{ s.step }}</span>
-          <span class="frise__dot" aria-hidden="true" />
           <a
             :href="solutionHref(s)"
-            class="circle"
+            class="frise__link"
             data-no-veil
             :aria-label="`${c.t.discover} ${s.name}`"
             @click.prevent="openSolution(s.key)"
           >
-            <span class="circle__name">{{ s.name }}</span>
-            <span class="circle__plus" aria-hidden="true">+</span>
+            <span class="label frise__step">{{ s.step }}</span>
+            <span class="frise__dot" aria-hidden="true" />
+            <span class="circle">
+              <span class="circle__name">{{ s.name }}</span>
+              <span class="circle__plus" aria-hidden="true">+</span>
+            </span>
+            <span class="frise__tag">{{ s.tag }}</span>
           </a>
-          <p class="frise__tag">{{ s.tag }}</p>
         </li>
       </ol>
       <div class="braces" aria-hidden="true">

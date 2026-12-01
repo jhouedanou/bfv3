@@ -35,9 +35,9 @@ const tel = computed(() => c.value.settings.telephone.replace(/[^+\d]/g, ''))
       </div>
       <ul class="socials">
         <li v-for="s in c.links.socials" :key="s.url">
-          <!-- Abréviation visible, nom complet pour les lecteurs d'écran (WCAG 2.5.3). -->
-          <a :href="s.url" target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">{{ s.short }}</span>
+          <!-- Icône du réseau, nom complet pour les lecteurs d'écran et au survol. -->
+          <a :href="s.url" target="_blank" rel="noopener noreferrer" :title="s.label">
+            <SocialIcon :url="s.url" :short="s.short" />
             <span class="sr-only">{{ s.label }}</span>
           </a>
         </li>
