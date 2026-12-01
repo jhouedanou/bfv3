@@ -351,10 +351,12 @@ export default defineEventHandler(async (event): Promise<LeadResult> => {
     return reply(event, 502, { ok: false, error: 'server' })
   }
 
-  // Accusé de réception au visiteur, dans la langue de la page (content/6.textes, groupe « emails »),
-  // avec une copie de sa demande. L'adresse de destination n'est pas vérifiée : pour que le
-  // formulaire ne serve pas de relais, le texte saisi est échappé, l'envoi est protégé par
-  // Turnstile et limité (3 demandes par adresse et par heure, 30 accusés par heure au total).
+  // Accusé de réception au visiteur, dans la langue de la page (content/6.textes, groupe « emails »).
+  // L'adresse de destination n'est pas vérifiée : n'importe qui peut saisir celle d'un tiers. Pour que
+  // le formulaire ne serve pas de relais (spam, hameçonnage signé BIG FIVE), l'accusé ne reprend
+  // AUCUN texte saisi par le visiteur (nom, société, besoin…) : seulement des valeurs tirées du
+  // contenu du site (solution choisie, titre du baromètre). L'envoi est aussi protégé par Turnstile
+  // et limité (3 demandes par adresse et par heure, 30 accusés par heure au total).
   // L'accusé ne fait pas échouer la demande.
   const t = await labels(event, lead.locale).catch(() => ({}) as Record<string, string>)
   const notify = lead.type === 'notify'
@@ -366,28 +368,13 @@ export default defineEventHandler(async (event): Promise<LeadResult> => {
     const home = `${config.public.siteUrl}${lead.locale === 'en' ? '/en' : ''}`
     // Libellés du formulaire, sans l'astérisque des champs obligatoires.
     const label = (key: string, fallback: string) => (t[key] || fallback).replace(/\s*[*?:]+\s*$/, '')
+    // Uniquement des valeurs du contenu : choix dans une liste fermée, baromètre relu en base.
     let copy: Row[] = []
     if (lead.type === 'contact') {
-      copy = [
-        [label('fullName', 'Nom complet'), lead.name],
-        [label('emailPro', 'E-mail'), lead.email],
-        [label('phone', 'Téléphone'), lead.phone],
-        [label('company', 'Entreprise'), lead.company],
-        [label('role', 'Fonction'), lead.role],
-        [label('sector', 'Secteur'), lead.sector],
-        [label('which', 'Accompagnement souhaité'), await choiceLabel(event, lead.choice, lead.locale, t)],
-        [label('need', 'Votre besoin'), lead.need],
-      ]
+      copy = [[label('which', 'Accompagnement souhaité'), await choiceLabel(event, lead.choice, lead.locale, t)]]
     } else if (lead.type === 'barometre') {
       const baro = await publishedBarometre(event, lead.barometre)
-      copy = [
-        [label('baro', 'Baromètre'), baro?.title],
-        [label('fullName', 'Nom complet'), lead.name],
-        [label('emailPro', 'E-mail'), lead.email],
-        [label('company', 'Entreprise'), lead.company],
-        [label('jobTitle', 'Poste'), lead.role],
-        [label('phoneOpt', 'Téléphone'), lead.phone],
-      ]
+      copy = [[label('baro', 'Baromètre'), baro?.title]]
     }
     const copyTitle = t.ackCopyTitle || (lead.locale === 'en' ? 'A copy of your request' : 'Copie de votre demande')
     const text = [body, ...(copy.length ? [`${copyTitle}\n${lines(copy)}`] : []), home].join('\n\n')
